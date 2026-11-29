@@ -878,47 +878,85 @@
       const reader = new FileReader();
       reader.onload = function (evt) {
         try {
-          const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
-          const sheetName = wb.SheetNames[0];
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[sheetName]);
-          if (!rows.length) return alert('Uploaded sheet is empty.');
+        const workbook = XLSX.read(data, { type: 'array' });
 
-          // Smart column mapper for Attendee Dataset.xlsx or custom CSVs
-          const mapped = rows.map((r, i) => {
-            const get = (...keys) => {
-              for (const k of keys) {
-                const found = Object.keys(r).find(rk => rk.toLowerCase().replace(/[^a-z0-9]/g, '').includes(k));
-                if (found && r[found] !== undefined && r[found] !== '') return r[found];
-              }
-              return 0;
-            };
-            return {
-              id: String(get('campaignid', 'id') || `C0${i + 1}`),
-              name: String(get('campaignname', 'channel', 'campaign', 'name') || `Imported Campaign ${i + 1}`),
-              bet: String(get('bet', 'category') || 'Imported'),
-              status: String(get('status') || 'Active'),
-              reach: Number(get('reach', 'impressions')) || 0,
-              lpSessions: Number(get('lpsessions', 'sessions', 'landing')) || 0,
-              regStarts: Number(get('regstarts', 'starts')) || 0,
-              registrations: Number(get('registrations', 'regs')) || 0,
-              confirmed: Number(get('confirmed')) || 0,
-              verified: Number(get('verified', 'attendees', 'checkins')) || 0,
-              spend: Number(get('spend', 'cost', 'budget')) || 0
-            };
-          }).filter(c => c.lpSessions > 0 || c.verified > 0 || c.spend > 0);
+// Helper to match flexible column names (case-insensitive)
+const pickVal = (row, patterns) => {
+  const keys = Object.keys(row);
+  for (const pat of patterns) {
+    const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '').includes(pat));
+    if (found !== undefined && row[found] !== '' && row[found] !== null) {
+      return row[found];
+    }
+  }
+  return null;
+};
 
-          if (!mapped.length) return alert('Could not detect campaign numeric columns (spend, verified, sessions, etc.).');
-          appState.campaigns = mapped;
-          appState.datasetSource = `Uploaded File: ${file.name} (${mapped.length} rows)`;
-          saveState();
-          appendSystemNote(`Loaded ${mapped.length} campaigns from "${file.name}". All analytics and AI Copilot context updated.`);
-        } catch (err) {
-          alert('Error parsing file: ' + err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      e.target.value = '';
-    });
+const toNum = (v) => {
+  if (typeof v === 'number') return isNaN(v) ? 0 : v;
+  if (!v) return 0;
+  const cleaned = String(v).replace(/[^0-9.-]/g, '');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? 0 : n;
+};
+
+// Scan ALL sheets and pick the one with the most campaign columns
+let bestSheetName = null;
+let bestRows = [];
+let bestScore = 0;
+
+for (const sheetName of workbook.SheetNames) {
+  const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+  if (!rows.length) continue;
+
+  const headers = Object.keys(rows[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+  let score = 0;
+  if (headers.some(h => h.includes('spend') || h.includes('cost') || h.includes('budget'))) score++;
+  if (headers.some(h => h.includes('verified') || h.includes('attendee') || h.includes('checkin'))) score++;
+  if (headers.some(h => h.includes('session') || h.includes('click') || h.includes('reach'))) score++;
+  if (headers.some(h => h.includes('reg') || h.includes('confirm'))) score++;
+  if (headers.some(h => h.includes('campaign') || h.includes('channel'))) score++;
+
+  if (score > bestScore) {
+    bestScore = score;
+    bestSheetName = sheetName;
+    bestRows = rows;
+  }
+}
+
+if (bestScore < 2 || !bestRows.length) {
+  alert('Could not detect campaign numeric columns (spend, verified, sessions, etc.) in any tab.');
+  return;
+}
+
+const importedCampaigns = bestRows
+  .map((row, idx) => {
+    const name = pickVal(row, ['campaignname', 'campaign', 'channel', 'name']) || `Campaign ${idx + 1}`;
+    const id = pickVal(row, ['campaignid', 'id', 'code']) || `C0${idx + 1}`;
+    const sessions = toNum(pickVal(row, ['lpsession', 'session', 'landing', 'click', 'reach']));
+    const regStarts = toNum(pickVal(row, ['regstart', 'start']));
+    const registrations = toNum(pickVal(row, ['registration', 'reg']));
+    const confirmed = toNum(pickVal(row, ['confirm']));
+    const verified = toNum(pickVal(row, ['verified', 'attendee', 'checkin', 'visitor']));
+    const spend = toNum(pickVal(row, ['spend', 'cost', 'budget']));
+
+    return {
+      id: String(id),
+      name: String(name),
+      sessions,
+      regStarts: regStarts || Math.round(registrations * 1.9),
+      registrations,
+      confirmed: confirmed || Math.round(verified * 1.15),
+      verified,
+      spend
+    };
+  })
+  .filter(c => c.spend > 0 || c.verified > 0 || c.sessions > 0);
+
+if (!importedCampaigns.length) {
+  alert(`Found tab "${bestSheetName}", but no valid campaign rows with numbers.`);
+  return;
+}
 
     // =========================================================================
     // 5. EMBEDDED AI GROWTH ANALYST & COPILOT (GEMINI API + LOCAL ENGINE)
