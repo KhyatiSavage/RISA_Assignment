@@ -1,6 +1,6 @@
 # RISA Labs Growth APM Assignment — Mumbai Attendee Growth Command Center
 
-**Candidate:** `[Your Name]`  
+**Candidate:** `Khyati Singh`  
 **Challenge:** Challenge A — Attendee Growth (Tier 1 City: **Mumbai**)  
 **Live Product Demo:** [https://khyatisavage.github.io/RISA_Assignment/](https://khyatisavage.github.io/RISA_Assignment/)  
 **Repository:** [https://github.com/KhyatiSavage/RISA_Assignment](https://github.com/KhyatiSavage/RISA_Assignment)
