@@ -408,7 +408,6 @@
     let appState = loadState();
     let pendingActions = {};
 
-    // Conversation memory for contextual follow-up questions
     let analystMemory = {
       lastIntent: null,
       lastWhatIf: null,
@@ -924,14 +923,13 @@
     });
 
     // =========================================================================
-    // EMBEDDED GROWTH ANALYST ENGINE (ZERO-KEY, LIVE MATH + CONTEXT MEMORY)
+    // EMBEDDED GROWTH ANALYST ENGINE (LIVE MATH + CONTEXT MEMORY)
     // =========================================================================
     function extractCampaignsFromQuery(query, enriched) {
       const q = query.toLowerCase();
       const found = [];
       const addUnique = (c) => { if (c && !found.some(x => x.id === c.id)) found.push(c); };
 
-      // 1. Direct ID match in order of appearance (e.g., C02 before C01)
       const idMatches = q.match(/\bc0?\d+\b/gi) || [];
       idMatches.forEach(token => {
         const norm = token.toUpperCase();
@@ -939,7 +937,6 @@
         addUnique(match);
       });
 
-      // 2. Natural channel name matching
       const aliases = [
         { keys: ['club', 'crew', 'society'], id: 'C01' },
         { keys: ['paid social', 'meta', 'instagram', 'ig', 'cold social'], id: 'C02' },
@@ -980,6 +977,53 @@
       const mentioned = extractCampaignsFromQuery(query, m.enriched);
       const amount = extractAmountFromQuery(query);
 
+      // 0A. GREETINGS & STATUS CHECKS
+      if (/^(hi|hello|hey|yo|sup|good morning|good evening)\b/.test(q) || q.includes('working') || q === 'test' || q === 'ping') {
+        return {
+          text: `**Yes, I'm live and synced** with your current dashboard (**${m.totals.verified.toLocaleString('en-IN')}** verified attendees, **${formatINR(m.totals.spend)}** spend, **₹${Math.round(m.blendedCac)}** blended CAC).\n\nEdit any number in **Campaigns & Data** or ask me a question—like *"Compare C01 vs C04"* or *"Cut C02 by ₹30,000 and move to C01"*—and I'll calculate it live.`,
+          action: null
+        };
+      }
+
+      // 0B. IDENTITY & CAPABILITIES
+      if (q.includes('who are you') || q.includes('what are you') || q.includes('what can you do') || q === 'help' || q.includes('how do you work')) {
+        return {
+          text: `I'm your **Mumbai Attendee Growth Copilot**—built directly into this command center to turn live campaign numbers into decisions.\n\n**Here's what I can do:**\n• **Diagnose performance:** Find funnel bottlenecks, worst/best CAC, and Slide 3 Scale/Change/Stop triggers.\n• **Run what-if math:** Simulate budget shifts (e.g., *"Move ₹30,000 from C02 to C01"*) and explain my assumptions on follow-up.\n• **Compare & deep-dive:** Inspect any campaign (*"How is C06 performing?"*) or compare two (*"C01 vs C04"*).\n• **Execute with confirmation:** Propose budget shifts, status caps, or tasks—and only apply them when you click **Approve & Execute**.`,
+          action: null
+        };
+      }
+
+      // 0C. ACKNOWLEDGEMENTS
+      if (/^(thanks|thank you|thx|ok|okay|cool|great|nice|got it)\b/.test(q)) {
+        return {
+          text: `You're welcome! Let me know if you want to test another what-if scenario, inspect a specific campaign, or check your execution tasks.`,
+          action: null
+        };
+      }
+
+      // 0D. QUICK METRIC LOOKUPS
+      if ((q.includes('list') || q.includes('all campaigns') || q.includes('rank')) && q.includes('campaign')) {
+        const ranked = [...m.enriched].sort((a, b) => a.cac - b.cac)
+          .map((c, i) => `${i + 1}. **${c.id} (${c.name})** — CAC **₹${Math.round(c.cac)}** | **${c.verified}** ver | ${formatINR(c.spend)}`)
+          .join('\n');
+        return {
+          text: `**All Campaigns Ranked by CAC (Best → Worst) [Observed Data]:**\n${ranked}`,
+          action: null
+        };
+      }
+      if (q.includes('how many') && (q.includes('attendee') || q.includes('verified') || q.includes('people'))) {
+        return {
+          text: `**Verified Attendees [Observed Data]:** **${m.totals.verified.toLocaleString('en-IN')}** out of **${m.totals.confirmed.toLocaleString('en-IN')}** confirmed passes (**${m.confToVer.toFixed(1)}%** show-up rate). You need **${Math.max(0, STRATEGY_TARGETS.baseTarget - m.totals.verified)}** more to hit the 2,450 Base target.`,
+          action: null
+        };
+      }
+      if (q.includes('total spend') || (q.includes('how much') && q.includes('spent'))) {
+        return {
+          text: `**Total Spend [Observed Data]:** **${formatINR(m.totals.spend)}** spent out of the **₹3.00L** core cap (**${formatINR(m.budgetRemaining)}** remaining) at a **₹${Math.round(m.blendedCac)}** blended CAC.`,
+          action: null
+        };
+      }
+
       // 1. HONEST UNCERTAINTY (Out-of-scope data check)
       const outOfScope = [
         'sponsor', 'sponsorship', 'cash collected', 'revenue', 'profit', 'ticket price', 'pricing',
@@ -1012,7 +1056,7 @@
         }
       }
 
-      // 3. DYNAMIC WHAT-IF BUDGET REALLOCATION (e.g., "cut C02 by ₹30,000 and move to C01")
+      // 3. DYNAMIC WHAT-IF BUDGET REALLOCATION
       const isShiftQuery = (q.includes('move') || q.includes('shift') || q.includes('reallocate') || q.includes('cut') || q.includes('transfer') || q.includes('what if')) && (mentioned.length >= 2 || (mentioned.length === 1 && amount));
       if (isShiftQuery) {
         const fromC = mentioned[0] || worst;
@@ -1040,7 +1084,7 @@
         };
       }
 
-      // 4. SIDE-BY-SIDE CAMPAIGN COMPARISON (e.g., "Compare C01 vs C04")
+      // 4. SIDE-BY-SIDE CAMPAIGN COMPARISON
       if (mentioned.length >= 2 && (q.includes('compare') || q.includes('vs') || q.includes('versus') || q.includes('better') || q.includes('over'))) {
         const [a, b] = mentioned;
         const winner = a.cac <= b.cac ? a : b;
@@ -1054,7 +1098,7 @@
         };
       }
 
-      // 5. SINGLE CAMPAIGN DEEP-DIVE (e.g., "How is C06 performing?")
+      // 5. SINGLE CAMPAIGN DEEP-DIVE
       if (mentioned.length === 1 && !q.includes('worst') && !q.includes('all') && !q.includes('guardrail')) {
         const c = mentioned[0];
         const vsTarget = c.cac - STRATEGY_TARGETS.baseCacTarget;
@@ -1093,7 +1137,7 @@
         };
       }
 
-      // 7. SLIDE 3 GUARDRAILS (SCALE / CHANGE / STOP)
+      // 7. SLIDE 3 GUARDRAILS
       if (q.includes('guardrail') || q.includes('threshold') || q.includes('scale') || q.includes('stop') || q.includes('bet')) {
         const lines = m.betStatuses.map(b => `• **${b.id} (${b.name}) → [${b.signal}]**: ${b.reason}`).join('\n');
         const stopBet = m.betStatuses.find(b => b.signal === 'STOP');
@@ -1132,7 +1176,7 @@
         };
       }
 
-      // 9. PATH TO 2,450 BASE / 2,950 STRETCH TARGET
+      // 9. PATH TO TARGETS
       if (q.includes('2,450') || q.includes('2450') || q.includes('2,950') || q.includes('2950') || q.includes('target') || q.includes('gap') || q.includes('stretch') || q.includes('goal')) {
         const gap = Math.max(0, STRATEGY_TARGETS.baseTarget - m.totals.verified);
         const stretchGap = Math.max(0, STRATEGY_TARGETS.stretchTarget - m.totals.verified);
@@ -1165,9 +1209,9 @@
         };
       }
 
-      // 11. HONEST FALLBACK FOR UNFAMILIAR QUERIES
+      // 11. HONEST FALLBACK
       return {
-        text: `**Live Snapshot [Observed Data]:**\n• **Verified Attendees:** **${m.totals.verified.toLocaleString('en-IN')}** (Base: 2,450 | Stretch: 2,950)\n• **Spend & Blended CAC:** **${formatINR(m.totals.spend)}** (${formatINR(m.budgetRemaining)} left under ₹3.00L cap) • Blended CAC **₹${Math.round(m.blendedCac)}**\n• **Best vs Worst Channel:** **${best.id}** (₹${Math.round(best.cac)}) vs **${worst.id}** (₹${Math.round(worst.cac)})\n\nI couldn't map that exact question to a specific metric or campaign. Try asking:\n• *"If we cut C02 by ₹30,000 and move it to C01, how many extra attendees?"*\n• *"Compare C01 vs C04"* or *"How is C06 performing?"*\n• *"Check our Slide 3 guardrails"* or *"What is our biggest funnel bottleneck?"*`,
+        text: `**Live Snapshot [Observed Data]:**\n• **Verified Attendees:** **${m.totals.verified.toLocaleString('en-IN')}** (Base: 2,450 | Stretch: 2,950)\n• **Spend & Blended CAC:** **${formatINR(m.totals.spend)}** (${formatINR(m.budgetRemaining)} left under ₹3.00L cap) • Blended CAC **₹${Math.round(m.blendedCac)}**\n• **Best vs Worst Channel:** **${best.id}** (₹${Math.round(best.cac)}) vs **${worst.id}** (₹${Math.round(worst.cac)})\n\nI couldn't map that exact question to a specific metric or campaign. Try asking:\n• *"If we cut C02 by ₹30,000 and move it to C01, how many extra attendees?"*\n• *"Compare C01 vs C04"* or *"How is C06 performing?"*\n• *"Check our Slide 3 guardrails"* or *"Rank all campaigns"*`,
         action: null
       };
     }
