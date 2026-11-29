@@ -525,17 +525,24 @@
         let signal = 'CHANGE';
         let reason = '';
         if (bet.id === 'Bet #1') {
-          if (bShowUp >= 75 && bCac <= 110) { signal = 'SCALE'; reason = `Show-up ${bShowUp.toFixed(1)}% (≥75%) & CAC ₹${Math.round(bCac)}`; } else if (bShowUp >= 60) { signal = 'CHANGE'; reason = `Show-up ${bShowUp.toFixed(1)}% — optimize crew size`; }
+          if (bShowUp >= 75 && bCac <= 110) { signal = 'SCALE'; reason = `Show-up ${bShowUp.toFixed(1)}% (≥75%) & CAC ₹${Math.round(bCac)}`; }
+          else if (bShowUp >= 60) { signal = 'CHANGE'; reason = `Show-up ${bShowUp.toFixed(1)}% — optimize crew size`; }
           else { signal = 'STOP'; reason = `Show-up ${bShowUp.toFixed(1)}% below threshold`; }
         } else if (bet.id === 'Bet #2') {
-          if (bShowUp >= 82) { signal = 'SCALE'; reason = `Show-up ${bShowUp.toFixed(1)}\% (≥82\% Scale trigger)`; } else if (bShowUp >= 72) { signal = 'CHANGE'; reason = `Show-up ${bShowUp.toFixed(1)}% (72–81% Change band)`; }
-          else { signal = 'STOP'; reason = `Show-up ${bShowUp.toFixed(1)}\% (<72\% Stop trigger)`; } } else if (bet.id === 'Bet #3') { if (bCac <= 110 && bVer > 0) { signal = 'SCALE'; reason = `CAC ₹${Math.round(bCac)} (≤₹110 target)`; }
-          else if (bCac <= 160) { signal = 'CHANGE'; reason = `CAC ₹${Math.round(bCac)} (above ₹110 scale target — shift to top reps)`; } else { signal = 'STOP'; reason = `CAC ₹${Math.round(bCac)} (>₹160 — revoke idle codes)`; }
+          if (bShowUp >= 82) { signal = 'SCALE'; reason = `Show-up ${bShowUp.toFixed(1)}% (≥82% Scale trigger)`; }
+          else if (bShowUp >= 72) { signal = 'CHANGE'; reason = `Show-up ${bShowUp.toFixed(1)}% (72–81% Change band)`; }
+          else { signal = 'STOP'; reason = `Show-up ${bShowUp.toFixed(1)}% (<72% Stop trigger)`; }
+        } else if (bet.id === 'Bet #3') {
+          if (bCac <= 110 && bVer > 0) { signal = 'SCALE'; reason = `CAC ₹${Math.round(bCac)} (≤₹110 target)`; }
+          else if (bCac <= 160) { signal = 'CHANGE'; reason = `CAC ₹${Math.round(bCac)} (above ₹110 scale target — shift to top reps)`; }
+          else { signal = 'STOP'; reason = `CAC ₹${Math.round(bCac)} (>₹160 — revoke idle codes)`; }
         } else if (bet.id === 'Bet #4') {
-          if (bStartToReg >= 55 && bCac <= 125) { signal = 'SCALE'; reason = `Start→Reg ${bStartToReg.toFixed(1)}\% & CAC ₹${Math.round(bCac)}`; }
-          else if (bStartToReg >= 35 && bCac <= 180) { signal = 'CHANGE'; reason = `Start→Reg ${bStartToReg.toFixed(1)}\% (below 55\% — fix mobile form)`; } else { signal = 'STOP'; reason = `Start→Reg ${bStartToReg.toFixed(1)}% or CAC ₹${Math.round(bCac)} breached`; }
+          if (bStartToReg >= 55 && bCac <= 125) { signal = 'SCALE'; reason = `Start→Reg ${bStartToReg.toFixed(1)}% & CAC ₹${Math.round(bCac)}`; }
+          else if (bStartToReg >= 35 && bCac <= 180) { signal = 'CHANGE'; reason = `Start→Reg ${bStartToReg.toFixed(1)}% (below 55% — fix mobile form)`; }
+          else { signal = 'STOP'; reason = `Start→Reg ${bStartToReg.toFixed(1)}% or CAC ₹${Math.round(bCac)} breached`; }
         } else if (bet.id === 'Bet #5') {
-          if (bCac <= 130 && bVer > 0) { signal = 'SCALE'; reason = `CAC ₹${Math.round(bCac)} within ₹130 cap`; } else if (bCac <= 190) { signal = 'CHANGE'; reason = `CAC ₹${Math.round(bCac)} in ₹131–₹190 Change band`; }
+          if (bCac <= 130 && bVer > 0) { signal = 'SCALE'; reason = `CAC ₹${Math.round(bCac)} within ₹130 cap`; }
+          else if (bCac <= 190) { signal = 'CHANGE'; reason = `CAC ₹${Math.round(bCac)} in ₹131–₹190 Change band`; }
           else { signal = 'STOP'; reason = `CAC ₹${Math.round(bCac)} (>₹190 STOP trigger after ₹${(bSpend/1000).toFixed(0)}K spend)`; }
         }
         return { ...bet, bSpend, bVer, bCac, bShowUp, bStartToReg, signal, reason };
@@ -570,4 +577,776 @@
       const cacDiff = m.blendedCac - STRATEGY_TARGETS.baseCacTarget;
 
       document.getElementById('kpiStrip').innerHTML = `
-        <div class="bg-white rounded-xl
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Verified Attendees</span>
+            <i class="fa-solid fa-users text-[#1e3a8a]"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">${m.totals.verified.toLocaleString('en-IN')}</div>
+          <div class="text-[11px] mt-1 ${baseGap <= 0 ? 'text-emerald-600 font-semibold' : 'text-amber-600 font-medium'}">
+            ${baseGap <= 0 ? '✓ Beat Base Target (2,450)' : `${baseGap.toLocaleString('en-IN')} short of 2,450 Base Target`}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Blended CAC (Verified)</span>
+            <i class="fa-solid fa-indian-rupee-sign text-teal-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">₹${Math.round(m.blendedCac)}</div>
+          <div class="text-[11px] mt-1 ${cacDiff <= 0 ? 'text-emerald-600 font-semibold' : 'text-rose-600 font-medium'}">
+            ${cacDiff <= 0 ? `₹${Math.abs(Math.round(cacDiff))} better than ₹120 target` : `+₹${Math.round(cacDiff)} above ₹120 Base target`}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Budget Spent / ₹3.00L Cap</span>
+            <i class="fa-solid fa-wallet text-indigo-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">₹${(m.totals.spend / 100000).toFixed(2)}L</div>
+          <div class="text-[11px] mt-1 ${m.budgetRemaining < 0 ? 'text-rose-600 font-bold' : 'text-slate-500'}">
+            ${m.budgetRemaining < 0 ? `Over cap by ${formatINR(Math.abs(m.budgetRemaining))}` : `${formatINR(m.budgetRemaining)} remaining (${budgetPct.toFixed(1)}% used)`}
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+            <span>Show-Up Rate (Conf → Ver)</span>
+            <i class="fa-solid fa-ticket text-emerald-600"></i>
+          </div>
+          <div class="text-2xl font-extrabold text-slate-900">${m.confToVer.toFixed(1)}%</div>
+          <div class="text-[11px] mt-1 text-slate-500">
+            Base Target: 83.8% • ${m.totals.confirmed - m.totals.verified} no-shows
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFunnel(m) {
+      document.getElementById('funnelBottleneckBadge').textContent =
+        `Top Drop-off: ${m.worstStage.name} (${m.worstStage.rate.toFixed(1)}%)`;
+
+      const steps = [
+        { label: 'Landing Page Sessions', val: m.totals.lpSessions, pct: 100, conv: '100% Entry', color: 'bg-slate-600' },
+        { label: 'Registration Starts', val: m.totals.regStarts, pct: Math.max(12, (m.totals.regStarts / Math.max(1, m.totals.lpSessions)) * 100), conv: `${m.lpToStart.toFixed(1)}% from LP`, color: 'bg-blue-700' },
+        { label: 'Completed Registrations', val: m.totals.registrations, pct: Math.max(10, (m.totals.registrations / Math.max(1, m.totals.lpSessions)) * 100), conv: `${m.startToReg.toFixed(1)}% from Starts`, color: 'bg-[#1e3a8a]' },
+        { label: 'Confirmed Passes', val: m.totals.confirmed, pct: Math.max(9, (m.totals.confirmed / Math.max(1, m.totals.lpSessions)) * 100), conv: `${m.regToConf.toFixed(1)}% from Regs`, color: 'bg-teal-600' },
+        { label: 'Verified Attendees (Gate)', val: m.totals.verified, pct: Math.max(8, (m.totals.verified / Math.max(1, m.totals.lpSessions)) * 100), conv: `${m.confToVer.toFixed(1)}% Show-Up`, color: 'bg-emerald-600' }
+      ];
+
+      document.getElementById('funnelContainer').innerHTML = steps.map(s => `
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="font-semibold text-slate-800">${s.label}</span>
+            <span class="text-slate-600"><strong class="text-slate-900">${s.val.toLocaleString('en-IN')}</strong> <span class="text-[11px] text-slate-400 ml-1">(${s.conv})</span></span>
+          </div>
+          <div class="w-full bg-slate-100 rounded-full h-5 overflow-hidden">
+            <div class="funnel-bar ${s.color} h-5 rounded-full flex items-center justify-end pr-2 text-[10px] font-bold text-white" style="width:${Math.min(100, s.pct)}%">
+              ${s.pct >= 18 ? s.pct.toFixed(0) + '%' : ''}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderCacChart(m) {
+      const sorted = [...m.enriched].sort((a, b) => a.cac - b.cac);
+      const maxCac = Math.max(260, ...sorted.map(c => c.cac < 99999 ? c.cac : 0));
+
+      document.getElementById('cacChartContainer').innerHTML = sorted.map(c => {
+        const cacVal = c.cac < 99999 ? Math.round(c.cac) : 0;
+        const barColor = cacVal <= 120 ? 'bg-emerald-500' : cacVal <= 160 ? 'bg-amber-500' : 'bg-rose-500';
+        const w = Math.min(100, (cacVal / maxCac) * 100);
+        return `
+          <div class="text-xs">
+            <div class="flex justify-between mb-0.5">
+              <span class="font-medium text-slate-700 truncate max-w-[210px]" title="${c.name}">${c.id}: ${c.name}</span>
+              <span class="font-bold ${cacVal > 190 ? 'text-rose-600' : cacVal <= 120 ? 'text-emerald-700' : 'text-amber-700'}">₹${cacVal} <span class="text-[10px] font-normal text-slate-400">(${c.verified} ver)</span></span>
+            </div>
+            <div class="w-full bg-slate-100 rounded h-2.5 overflow-hidden">
+              <div class="${barColor} h-2.5 rounded" style="width:${w}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTrajectory(m) {
+      const items = [
+        { label: 'Original Dataset Goal', target: STRATEGY_TARGETS.datasetGoal, color: 'bg-slate-600' },
+        { label: 'Slide 1 Base Target (₹2.95L)', target: STRATEGY_TARGETS.baseTarget, color: 'bg-[#1e3a8a]' },
+        { label: 'Slide 1 Stretch Target (₹3.45L*)', target: STRATEGY_TARGETS.stretchTarget, color: 'bg-teal-600' }
+      ];
+      document.getElementById('trajectoryContainer').innerHTML = items.map(it => {
+        const pct = Math.min(100, (m.totals.verified / it.target) * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-semibold text-slate-700">${it.label}</span>
+              <span class="text-slate-600"><strong>${m.totals.verified.toLocaleString('en-IN')}</strong> / ${it.target.toLocaleString('en-IN')} (${pct.toFixed(1)}%)</span>
+            </div>
+            <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
+              <div class="${it.color} h-2.5 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAlerts(m) {
+      const alerts = [];
+      const stopBets = m.betStatuses.filter(b => b.signal === 'STOP');
+      stopBets.forEach(b => {
+        alerts.push({ level: 'STOP', text: `${b.id} (${b.name}): ${b.reason}`, color: 'bg-rose-50 border-rose-200 text-rose-800' });
+      });
+      const highSpendLowYield = m.enriched.filter(c => c.spendShare > 28 && c.cac > 180);
+      highSpendLowYield.forEach(c => {
+        alerts.push({ level: 'IMBALANCE', text: `${c.id} consumes ${c.spendShare.toFixed(1)}% of spend (${formatINR(c.spend)}) for only ${c.verifiedShare.toFixed(1)}% of verified attendees.`, color: 'bg-amber-50 border-amber-200 text-amber-800' });
+      });
+      const scaleBets = m.betStatuses.filter(b => b.signal === 'SCALE');
+      if (scaleBets.length) {
+        alerts.push({ level: 'SCALE', text: `${scaleBets.map(b => b.id).join(' & ')} hit SCALE thresholds — prime candidates for budget reallocation.`, color: 'bg-emerald-50 border-emerald-200 text-emerald-800' });
+      }
+      if (!alerts.length) {
+        alerts.push({ level: 'OK', text: 'All active campaigns are operating within target guardrails.', color: 'bg-emerald-50 border-emerald-200 text-emerald-800' });
+      }
+      document.getElementById('alertsContainer').innerHTML = alerts.map(a => `
+        <div class="p-2.5 rounded-lg border text-xs flex items-start gap-2 ${a.color}">
+          <span class="font-extrabold text-[10px] px-1.5 py-0.5 rounded bg-white/70 shrink-0">${a.level}</span>
+          <span>${a.text}</span>
+        </div>
+      `).join('');
+    }
+
+    function renderCampaignTable(m) {
+      document.getElementById('campaignTableBody').innerHTML = m.enriched.map((c, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2">
+            <div class="font-bold text-slate-900">${c.id} — ${c.name}</div>
+            <div class="text-[10px] text-slate-400">${c.bet}</div>
+          </td>
+          <td class="py-2 px-2">
+            <select onchange="updateCampaignField(${idx}, 'status', this.value)" class="text-[11px] font-semibold px-2 py-1 rounded border border-slate-200 bg-white">
+              ${['Active', 'Scaled', 'Capped', 'Paused'].map(st => `<option value="${st}" ${c.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" value="${c.lpSessions}" onchange="updateCampaignField(${idx}, 'lpSessions', this.value)" class="w-16 text-right border border-slate-200 rounded px-1.5 py-0.5" /></td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" value="${c.regStarts}" onchange="updateCampaignField(${idx}, 'regStarts', this.value)" class="w-16 text-right border border-slate-200 rounded px-1.5 py-0.5" /></td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" value="${c.registrations}" onchange="updateCampaignField(${idx}, 'registrations', this.value)" class="w-16 text-right border border-slate-200 rounded px-1.5 py-0.5" /></td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" value="${c.confirmed}" onchange="updateCampaignField(${idx}, 'confirmed', this.value)" class="w-16 text-right border border-slate-200 rounded px-1.5 py-0.5" /></td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" value="${c.verified}" onchange="updateCampaignField(${idx}, 'verified', this.value)" class="w-16 text-right border border-slate-200 rounded px-1.5 py-0.5 font-semibold text-[#1e3a8a]" /></td>
+          <td class="py-2 px-2 text-right"><input type="number" min="0" step="1000" value="${c.spend}" onchange="updateCampaignField(${idx}, 'spend', this.value)" class="w-20 text-right border border-slate-200 rounded px-1.5 py-0.5 font-semibold" /></td>
+          <td class="py-2 px-2 text-right font-bold ${c.cac > 190 ? 'text-rose-600' : c.cac <= 120 ? 'text-emerald-600' : 'text-amber-600'}">₹${c.cac < 99999 ? Math.round(c.cac) : '—'}</td>
+          <td class="py-2 px-2 text-right font-medium text-slate-700">${c.showUp.toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderBets(m) {
+      document.getElementById('betsGrid').innerHTML = m.betStatuses.map(b => {
+        const badgeStyle = b.signal === 'SCALE'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : b.signal === 'CHANGE'
+          ? 'bg-amber-100 text-amber-800 border-amber-300'
+          : 'bg-rose-100 text-rose-800 border-rose-300';
+        return `
+          <div class="border border-slate-200 rounded-xl p-4 bg-slate-50/50 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-1.5">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-[#1e3a8a]">#${b.rank} • ${b.tag} • ICE-C ${b.ice}</span>
+                  <h3 class="text-sm font-bold text-slate-900">${b.name}</h3>
+                </div>
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${badgeStyle}">${b.signal}</span>
+              </div>
+              <p class="text-xs text-slate-700 font-medium mb-2">${b.reason}</p>
+              <div class="grid grid-cols-3 gap-2 text-[11px] bg-white p-2 rounded-lg border border-slate-200 mb-2">
+                <div><span class="text-slate-400 block">Live Spend</span><strong>${formatINR(b.bSpend)}</strong></div>
+                <div><span class="text-slate-400 block">Verified</span><strong>${b.bVer}</strong></div>
+                <div><span class="text-slate-400 block">Live CAC</span><strong>₹${Math.round(b.bCac)}</strong></div>
+              </div>
+              <div class="text-[11px] text-slate-500 space-y-0.5">
+                <div><strong class="text-emerald-700">Scale:</strong> ${b.scaleRule}</div>
+                <div><strong class="text-amber-700">Change:</strong> ${b.changeRule}</div>
+                <div><strong class="text-rose-700">Stop:</strong> ${b.stopRule}</div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-slate-200 flex items-center justify-between text-[11px]">
+              <span class="text-slate-500">Planned: ${formatINR(b.budget)} • ${b.timeline}</span>
+              <button onclick="askCopilot('What specific action should we take on ${b.id} (${b.name}) based on its ${b.signal} status?')" class="font-semibold text-[#1e3a8a] hover:underline">Ask Copilot →</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTasks() {
+      const openCount = appState.tasks.filter(t => t.status !== 'Done').length;
+      document.getElementById('taskCountBadge').textContent = openCount;
+
+      document.getElementById('tasksList').innerHTML = appState.tasks.map((t, idx) => {
+        const prioBadge = t.priority === 'High' ? 'bg-rose-100 text-rose-700' : t.priority === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-lg border border-slate-200 ${t.status === 'Done' ? 'bg-slate-50 opacity-70' : 'bg-white'}">
+            <div class="flex items-start gap-2.5">
+              <input type="checkbox" ${t.status === 'Done' ? 'checked' : ''} onchange="toggleTaskDone(${idx})" class="mt-1 w-4 h-4 accent-teal-600 cursor-pointer" />
+              <div>
+                <div class="text-xs font-bold text-slate-900 ${t.status === 'Done' ? 'line-through' : ''}">${t.title}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span><i class="fa-regular fa-user mr-1"></i>${t.owner}</span>
+                  <span><i class="fa-regular fa-calendar mr-1"></i>Due ${t.due}</span>
+                  <span class="px-1.5 py-0.5 bg-blue-50 text-[#1e3a8a] rounded font-medium">${t.link}</span>
+                  ${t.source === 'AI Copilot' ? '<span class="px-1.5 py-0.5 bg-teal-50 text-teal-700 rounded font-semibold"><i class="fa-solid fa-sparkles mr-0.5"></i>AI Created</span>' : ''}
+                </div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${prioBadge}">${t.priority}</span>
+              <select onchange="updateTaskStatus(${idx}, this.value)" class="text-[11px] border border-slate-200 rounded px-2 py-1 bg-white">
+                ${['To Do', 'In Progress', 'Done'].map(s => `<option value="${s}" ${t.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+              </select>
+              <button onclick="deleteTask(${idx})" class="text-slate-400 hover:text-rose-600 text-xs px-1"><i class="fa-solid fa-trash"></i></button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 4. MUTATIONS & DATASET IMPORT (XLSX / CSV — MULTI-TAB AUTO SCANNER)
+    // =========================================================================
+    function updateCampaignField(idx, field, value) {
+      appState.campaigns[idx][field] = field === 'status' ? value : Math.max(0, Number(value) || 0);
+      saveState();
+    }
+
+    function submitNewCampaign(e) {
+      e.preventDefault();
+      appState.campaigns.push({
+        id: document.getElementById('nc-id').value.trim(),
+        name: document.getElementById('nc-name').value.trim(),
+        bet: 'Custom',
+        status: 'Active',
+        reach: Number(document.getElementById('nc-lp').value) * 15,
+        lpSessions: Number(document.getElementById('nc-lp').value),
+        regStarts: Number(document.getElementById('nc-starts').value),
+        registrations: Number(document.getElementById('nc-regs').value),
+        confirmed: Number(document.getElementById('nc-conf').value),
+        verified: Number(document.getElementById('nc-ver').value),
+        spend: Number(document.getElementById('nc-spend').value)
+      });
+      closeModal('addCampaignModal');
+      saveState();
+    }
+
+    function submitNewTask(e) {
+      e.preventDefault();
+      appState.tasks.unshift({
+        id: 'T' + Date.now(),
+        title: document.getElementById('nt-title').value.trim(),
+        owner: document.getElementById('nt-owner').value.trim(),
+        due: document.getElementById('nt-due').value,
+        link: document.getElementById('nt-link').value.trim() || 'General',
+        priority: document.getElementById('nt-prio').value,
+        status: 'To Do',
+        source: 'Manual'
+      });
+      closeModal('addTaskModal');
+      saveState();
+    }
+
+    function toggleTaskDone(idx) {
+      appState.tasks[idx].status = appState.tasks[idx].status === 'Done' ? 'To Do' : 'Done';
+      saveState();
+    }
+
+    function updateTaskStatus(idx, status) {
+      appState.tasks[idx].status = status;
+      saveState();
+    }
+
+    function deleteTask(idx) {
+      appState.tasks.splice(idx, 1);
+      saveState();
+    }
+
+    // Excel / CSV Upload Handler (Scans all tabs in Attendee Dataset.xlsx automatically)
+    document.getElementById('datasetUpload').addEventListener('change', function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (evt) {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+
+          const pickVal = (row, patterns) => {
+            const keys = Object.keys(row);
+            for (const pat of patterns) {
+              const found = keys.find(k => k.toLowerCase().replace(/[^a-z0-9]/g, '').includes(pat));
+              if (found !== undefined && row[found] !== '' && row[found] !== null) {
+                return row[found];
+              }
+            }
+            return null;
+          };
+
+          const toNum = (v) => {
+            if (typeof v === 'number') return isNaN(v) ? 0 : v;
+            if (!v) return 0;
+            const cleaned = String(v).replace(/[^0-9.-]/g, '');
+            const n = parseFloat(cleaned);
+            return isNaN(n) ? 0 : n;
+          };
+
+          // Scan ALL sheets and pick the one with the most campaign columns
+          let bestSheetName = null;
+          let bestRows = [];
+          let bestScore = 0;
+
+          for (const sheetName of workbook.SheetNames) {
+            const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+            if (!rows.length) continue;
+
+            const headers = Object.keys(rows[0]).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
+            let score = 0;
+            if (headers.some(h => h.includes('spend') || h.includes('cost') || h.includes('budget'))) score++;
+            if (headers.some(h => h.includes('verified') || h.includes('attendee') || h.includes('checkin'))) score++;
+            if (headers.some(h => h.includes('session') || h.includes('click') || h.includes('reach'))) score++;
+            if (headers.some(h => h.includes('reg') || h.includes('confirm'))) score++;
+            if (headers.some(h => h.includes('campaign') || h.includes('channel'))) score++;
+
+            if (score > bestScore) {
+              bestScore = score;
+              bestSheetName = sheetName;
+              bestRows = rows;
+            }
+          }
+
+          if (bestScore < 2 || !bestRows.length) {
+            alert('Could not detect campaign numeric columns (spend, verified, sessions, etc.) in any tab.');
+            return;
+          }
+
+          const importedCampaigns = bestRows
+            .map((row, idx) => {
+              const name = pickVal(row, ['campaignname', 'campaign', 'channel', 'name']) || `Campaign ${idx + 1}`;
+              const id = pickVal(row, ['campaignid', 'id', 'code']) || `C0${idx + 1}`;
+              const reach = toNum(pickVal(row, ['reach', 'impression']));
+              const lpSessions = toNum(pickVal(row, ['lpsession', 'session', 'landing', 'click']));
+              const regStarts = toNum(pickVal(row, ['regstart', 'start']));
+              const registrations = toNum(pickVal(row, ['registration', 'reg']));
+              const confirmed = toNum(pickVal(row, ['confirm']));
+              const verified = toNum(pickVal(row, ['verified', 'attendee', 'checkin', 'visitor']));
+              const spend = toNum(pickVal(row, ['spend', 'cost', 'budget']));
+
+              return {
+                id: String(id),
+                name: String(name),
+                bet: 'Imported',
+                status: 'Active',
+                reach: reach || lpSessions * 15,
+                lpSessions,
+                regStarts: regStarts || Math.round(registrations * 1.9),
+                registrations,
+                confirmed: confirmed || Math.round(verified * 1.15),
+                verified,
+                spend
+              };
+            })
+            .filter(c => c.spend > 0 || c.verified > 0 || c.lpSessions > 0);
+
+          if (!importedCampaigns.length) {
+            alert(`Found tab "${bestSheetName}", but no valid campaign rows with numbers.`);
+            return;
+          }
+
+          appState.campaigns = importedCampaigns;
+          appState.datasetSource = `${file.name} (${bestSheetName})`;
+          saveState();
+          appendSystemNote(`✓ Imported ${importedCampaigns.length} campaigns from "${file.name}" (tab: ${bestSheetName}).`);
+        } catch (err) {
+          alert('Error reading file: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+      e.target.value = '';
+    });
+
+    // =========================================================================
+    // 5. EMBEDDED AI GROWTH ANALYST & COPILOT (GEMINI API + LOCAL ENGINE)
+    // =========================================================================
+    function buildSystemContext() {
+      const m = computeMetrics();
+      return `You are the RISA AI Growth Analyst & Copilot embedded inside the Mumbai Attendee Growth Command Center (Challenge A).
+RULES (NON-NEGOTIABLE):
+1. Ground EVERY answer strictly in the LIVE DATA JSON below. Perform exact math. Never fabricate numbers.
+2. Clearly distinguish [Observed Data] vs [Strategy Assumptions] when making projections.
+3. HONEST UNCERTAINTY: If asked about data NOT present in the JSON (e.g., sponsorship revenue, weather, venue parking, individual attendee names, past year's food sales), explicitly state: "The current dataset does not contain data on [topic], so I cannot answer this reliably." Never guess.
+4. BE CONCISE & EXECUTIVE: Use crisp bullet points, bold metrics, and concrete recommendations.
+5. EXECUTABLE ACTIONS: Whenever you recommend a concrete operational change (creating a task, reallocating budget between campaigns, or capping/pausing a campaign), append ONE valid JSON block at the very end wrapped in <ACTION>...</ACTION> tags using one of these exact schemas:
+  - {"type":"CREATE_TASK","label":"Create Task: ...","title":"...","owner":"...","due":"2026-12-08","link":"Bet #X / C0X","priority":"High"}
+  - {"type":"REALLOCATE_BUDGET","label":"Reallocate ₹20,000 from C02 → C01","fromId":"C02","toId":"C01","amount":20000}
+  - {"type":"UPDATE_STATUS","label":"Cap C02 Paid Social","campaignId":"C02","status":"Capped"}
+Only include <ACTION> if the user asks for a fix, recommendation, or action. Do NOT execute without user confirmation—the UI will render an Approve button.
+
+LIVE APPLICATION DATA:
+${JSON.stringify({
+  targets: STRATEGY_TARGETS,
+  totals: m.totals,
+  funnelRates: { lpToStart: +m.lpToStart.toFixed(1), startToReg: +m.startToReg.toFixed(1), regToConf: +m.regToConf.toFixed(1), confToVer: +m.confToVer.toFixed(1) },
+  blendedCac: Math.round(m.blendedCac),
+  budgetRemaining: m.budgetRemaining,
+  worstFunnelStage: m.worstStage,
+  campaigns: m.enriched.map(c => ({ id: c.id, name: c.name, bet: c.bet, status: c.status, lpSessions: c.lpSessions, regStarts: c.regStarts, registrations: c.registrations, confirmed: c.confirmed, verified: c.verified, spend: c.spend, cac: Math.round(c.cac), showUpPct: +c.showUp.toFixed(1), spendSharePct: +c.spendShare.toFixed(1) })),
+  guardrails: m.betStatuses.map(b => ({ id: b.id, name: b.name, signal: b.signal, reason: b.reason, scaleRule: b.scaleRule, stopRule: b.stopRule })),
+  openTasks: appState.tasks.filter(t => t.status !== 'Done')
+}, null, 2)}`;
+    }
+
+    async function callGeminiAPI(userMsg) {
+      const apiKey = localStorage.getItem(API_KEY_STORAGE);
+      if (!apiKey) return null;
+
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const contents = [
+        ...chatHistory.slice(-6).map(h => ({ role: h.role === 'user' ? 'user' : 'model', parts: [{ text: h.text }] })),
+        { role: 'user', parts: [{ text: userMsg }] }
+      ];
+
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: buildSystemContext() }] },
+          contents,
+          generationConfig: { temperature: 0.2, maxOutputTokens: 700 }
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `Gemini API Error (${res.status})`);
+      }
+      const data = await res.json();
+      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response received.';
+    }
+
+    // Dynamic Local Analytical Engine (Works 100% live on current state without API key)
+    function runLocalAnalyst(query) {
+      const q = query.toLowerCase();
+      const m = computeMetrics();
+      const sortedByCac = [...m.enriched].filter(c => c.verified > 0).sort((a, b) => b.cac - a.cac);
+      const worst = sortedByCac[0];
+      const best = sortedByCac[sortedByCac.length - 1];
+
+      // 1. Out-of-scope / Missing data honesty check
+      const outOfScopeTerms = ['sponsor', 'sponsorship', 'weather', 'rain', 'food', 'parking', 'merch', 'concert', 'artist', 'speaker', 'ticket price', 'profit', 'revenue'];
+      if (outOfScopeTerms.some(t => q.includes(t))) {
+        return {
+          text: `**Insufficient Data (Honest Check):**\n• The live dataset only tracks **Attendee Growth (Challenge A)** funnel metrics (reach, LP sessions, reg starts, registrations, confirmed passes, verified check-ins, and campaign spend).\n• It does **not** contain data on **${outOfScopeTerms.find(t => q.includes(t))}** (e.g., Sponsorship Dataset is Challenge B and not loaded here).\n• **Next step:** Upload a dataset containing those fields or switch to an attendee funnel question.`,
+          action: null
+        };
+      }
+
+      // 2. Funnel bottleneck diagnosis
+      if (q.includes('bottleneck') || q.includes('funnel') || q.includes('drop')) {
+        return {
+          text: `**Live Funnel Diagnosis [Observed Data]:**\n• **Biggest Drop-Off:** **${m.worstStage.name}** at **${m.worstStage.rate.toFixed(1)}%** conversion (${m.worstStage.lost.toLocaleString('en-IN')} users lost).\n• **Secondary Friction:** Reg Starts → Registrations is **${m.startToReg.toFixed(1)}%** (${(m.totals.regStarts - m.totals.registrations).toLocaleString('en-IN')} drop-offs), while Confirmed → Verified show-up is **${m.confToVer.toFixed(1)}%** (${m.totals.confirmed - m.totals.verified} no-shows).\n\n**Recommendation [Strategy Assumption]:**\n• Fix mobile form friction (Bet #4) to lift Start→Reg toward 55%+ and scale T-48h WhatsApp nudges (Bet #2) to capture no-shows at ~₹55–₹85 marginal CAC.`,
+          action: {
+            type: 'CREATE_TASK',
+            label: 'Create Task: Mobile Form 1-Step A/B Fix',
+            title: 'Deploy 1-step mobile registration form to cut Start→Reg drop-off',
+            owner: 'Dev (Product)',
+            due: '2026-12-06',
+            link: 'Bet #4 / C06',
+            priority: 'High'
+          }
+        };
+      }
+
+      // 3. Worst CAC / Budget reallocation / Alerts
+      if (q.includes('cac') || q.includes('worst') || q.includes('alert') || q.includes('budget') || q.includes('reallocate') || q.includes('c02')) {
+        const shiftAmt = Math.min(25000, Math.max(10000, Math.round(worst.spend * 0.25 / 1000) * 1000));
+        return {
+          text: `**Campaign Efficiency Diagnosis [Observed Data]:**\n• **Worst CAC:** **${worst.id} (${worst.name})** at **₹${Math.round(worst.cac)}/verified attendee** — consuming **${worst.spendShare.toFixed(1)}%** of total spend (${formatINR(worst.spend)}) for only **${worst.verifiedShare.toFixed(1)}%** of attendees (${worst.verified}).\n• **Best CAC:** **${best.id} (${best.name})** at **₹${Math.round(best.cac)}/verified attendee** (${best.verified} verified, ${best.showUp.toFixed(1)}% show-up).\n• **Guardrail Trigger:** ${worst.cac > 190 ? `${worst.id} breached the **>₹190 STOP threshold**.` : `${worst.id} is above the ₹120 blended target.`}\n\n**Recommended Action:**\n• Shift **${formatINR(shiftAmt)}** from **${worst.id}** into **${best.id}**. At ${best.id}'s current ₹${Math.round(best.cac)} CAC *(assumption: constant marginal efficiency)*, this could yield ~**+${Math.round(shiftAmt / Math.max(1, best.cac))} incremental attendees**.`,
+          action: {
+            type: 'REALLOCATE_BUDGET',
+            label: `Reallocate ${formatINR(shiftAmt)}: ${worst.id} → ${best.id}`,
+            fromId: worst.id,
+            toId: best.id,
+            amount: shiftAmt
+          }
+        };
+      }
+
+      // 4. Slide 3 Guardrails (Scale / Change / Stop)
+      if (q.includes('guardrail') || q.includes('threshold') || q.includes('scale') || q.includes('stop') || q.includes('bet')) {
+        const lines = m.betStatuses.map(b => `• **${b.id} (${b.name}) → [${b.signal}]**: ${b.reason}`).join('\n');
+        const stopBet = m.betStatuses.find(b => b.signal === 'STOP');
+        return {
+          text: `**Live Slide 3 Guardrail Evaluation [Observed Data]:**\n${lines}\n\n**Immediate Decision:** ${stopBet ? `Enforce STOP protocol on **${stopBet.id}** immediately and reallocate spend to SCALE bets.` : 'Double down on SCALE bets and run CHANGE optimizations.'}`,
+          action: stopBet ? {
+            type: 'UPDATE_STATUS',
+            label: `Enforce Cap on ${stopBet.linkedCampaigns[0]} (${stopBet.id})`,
+            campaignId: stopBet.linkedCampaigns[0],
+            status: 'Capped'
+          } : null
+        };
+      }
+
+      // 5. Path to 2,450 Base / 2,950 Stretch Target
+      if (q.includes('2,450') || q.includes('2450') || q.includes('target') || q.includes('gap') || q.includes('stretch')) {
+        const gap = Math.max(0, STRATEGY_TARGETS.baseTarget - m.totals.verified);
+        const rem = m.budgetRemaining;
+        const neededCac = gap > 0 && rem > 0 ? Math.round(rem / gap) : 0;
+        return {
+          text: `**Path to 2,450 Base Target [Live Math]:**\n• **Current Verified:** **${m.totals.verified.toLocaleString('en-IN')}** (Gap to Base: **${gap} attendees**; Gap to Stretch 2,950: **${Math.max(0, 2950 - m.totals.verified)}**).\n• **Remaining Core Budget:** **${formatINR(rem)}** (out of ₹3.00L cap).\n• **Implied Required Marginal CAC:** ${gap > 0 && rem > 0 ? `**₹${neededCac}/attendee** using remaining core budget alone.` : 'Budget cap reached — must reallocate from high-CAC channels.'}\n\n**How to Close the Gap [Observed + Strategy]:**\n• Reallocate ₹20K–₹25K from **${worst.id}** (₹${Math.round(worst.cac)} CAC) to **Bet #1 (Club-to-Crew)** & **Bet #2 (WhatsApp Waitlist Engine)** (₹54–₹74 CAC) to capture high-show-up student groups.`,
+          action: {
+            type: 'CREATE_TASK',
+            label: 'Create Task: Activate Waitlist Backfill Sprint',
+            title: `Close ${gap}-attendee gap via Bet #1 Crew Passes + Bet #2 Waitlist Backfill`,
+            owner: 'Growth Lead',
+            due: '2026-12-08',
+            link: 'Bet #1 & #2',
+            priority: 'High'
+          }
+        };
+      }
+
+      // Default live summary
+      return {
+        text: `**Live Command Center Snapshot [Observed Data]:**\n• **Verified Attendees:** **${m.totals.verified.toLocaleString('en-IN')}** (Base Target: 2,450 | Stretch: 2,950)\n• **Spend & CAC:** **${formatINR(m.totals.spend)}** spent (₹${(m.budgetRemaining/1000).toFixed(1)}K left under ₹3.00L cap) • Blended CAC: **₹${Math.round(m.blendedCac)}**\n• **Best vs Worst Channel:** **${best.id}** (₹${Math.round(best.cac)} CAC) vs **${worst.id}** (₹${Math.round(worst.cac)} CAC)\n\nAsk me to *diagnose bottlenecks*, *check Slide 3 guardrails*, *reallocate budget*, or *connect your Gemini API key* for open-ended reasoning!`,
+        action: null
+      };
+    }
+
+    function parseActionFromText(rawText) {
+      const match = rawText.match(/<ACTION>([\s\S]*?)<\/ACTION>/);
+      if (!match) return { cleanText: rawText.trim(), action: null };
+      const cleanText = rawText.replace(/<ACTION>[\s\S]*?<\/ACTION>/, '').trim();
+      try {
+        const action = JSON.parse(match[1].trim());
+        return { cleanText, action };
+      } catch (e) {
+        return { cleanText, action: null };
+      }
+    }
+
+    function executeProposedAction(actionId) {
+      const act = pendingActions[actionId];
+      if (!act || act.executed) return;
+
+      if (act.type === 'CREATE_TASK') {
+        appState.tasks.unshift({
+          id: 'T' + Date.now(),
+          title: act.title,
+          owner: act.owner || 'Growth Lead',
+          due: act.due || '2026-12-08',
+          link: act.link || 'AI Copilot',
+          priority: act.priority || 'High',
+          status: 'To Do',
+          source: 'AI Copilot'
+        });
+        saveState();
+        switchTab('tasks');
+        appendSystemNote(`✓ Executed: Created task "${act.title}" in Execution Tracker.`);
+      } else if (act.type === 'REALLOCATE_BUDGET') {
+        const fromC = appState.campaigns.find(c => c.id === act.fromId);
+        const toC = appState.campaigns.find(c => c.id === act.toId);
+        if (fromC && toC) {
+          const amt = Math.min(fromC.spend, Number(act.amount) || 0);
+          fromC.spend -= amt;
+          toC.spend += amt;
+          fromC.status = 'Capped';
+          toC.status = 'Scaled';
+          saveState();
+          appendSystemNote(`✓ Executed: Reallocated ${formatINR(amt)} from ${fromC.id} → ${toC.id}. Dashboard KPIs & CAC updated live.`);
+        }
+      } else if (act.type === 'UPDATE_STATUS') {
+        const camp = appState.campaigns.find(c => c.id === act.campaignId);
+        if (camp) {
+          camp.status = act.status || 'Capped';
+          saveState();
+          appendSystemNote(`✓ Executed: Updated ${camp.id} (${camp.name}) status to "${camp.status}".`);
+        }
+      }
+
+      act.executed = true;
+      const btnWrap = document.getElementById(`action-wrap-${actionId}`);
+      if (btnWrap) {
+        btnWrap.innerHTML = `<div class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1"><i class="fa-solid fa-circle-check"></i> Confirmed & Executed</div>`;
+      }
+    }
+
+    function dismissProposedAction(actionId) {
+      const btnWrap = document.getElementById(`action-wrap-${actionId}`);
+      if (btnWrap) btnWrap.innerHTML = `<div class="text-[11px] text-slate-400">Dismissed by user</div>`;
+    }
+
+    // =========================================================================
+    // 6. CHAT UI HANDLERS
+    // =========================================================================
+    function formatMarkdown(text) {
+      return text
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/\*\*(.*?)\*\*/g, '<strong class="text-slate-900">$1</strong>')
+        .replace(/\*(.*?)\*/g, '<em>$1</em>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    function appendMessage(role, text, action = null) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+
+      if (role === 'user') {
+        div.className = 'flex justify-end';
+        div.innerHTML = `<div class="max-w-[85%] bg-[#1e3a8a] text-white text-xs px-3.5 py-2.5 rounded-2xl rounded-tr-sm shadow-sm">${formatMarkdown(text)}</div>`;
+      } else {
+        let actionHtml = '';
+        if (action) {
+          const aid = 'act_' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+          pendingActions[aid] = action;
+          actionHtml = `
+            <div id="action-wrap-${aid}" class="mt-2.5 pt-2.5 border-t border-slate-200 bg-slate-50 -mx-3.5 -mb-2.5 px-3.5 py-2.5 rounded-b-2xl">
+              <div class="text-[10px] font-bold uppercase tracking-wider text-teal-700 mb-1.5">
+                <i class="fa-solid fa-bolt mr-1"></i> Proposed Action (Requires Confirmation)
+              </div>
+              <div class="text-xs font-semibold text-slate-800 mb-2">${action.label || action.title}</div>
+              <div class="flex items-center gap-2">
+                <button onclick="executeProposedAction('${aid}')" class="px-3 py-1 bg-teal-600 hover:bg-teal-700 text-white text-[11px] font-semibold rounded-lg transition">
+                  Approve & Execute
+                </button>
+                <button onclick="dismissProposedAction('${aid}')" class="px-2.5 py-1 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-[11px] font-medium rounded-lg transition">
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        div.className = 'flex justify-start';
+        div.innerHTML = `<div class="max-w-[92%] bg-white border border-slate-200 text-slate-700 text-xs px-3.5 py-2.5 rounded-2xl rounded-tl-sm shadow-sm leading-relaxed">${formatMarkdown(text)}${actionHtml}</div>`;
+      }
+
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendSystemNote(text) {
+      const container = document.getElementById('chatMessages');
+      const div = document.createElement('div');
+      div.className = 'text-center';
+      div.innerHTML = `<span class="inline-block text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 rounded-full">${text}</span>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    async function askCopilot(promptText) {
+      const input = document.getElementById('chatInput');
+      const text = (promptText || input.value).trim();
+      if (!text) return;
+      input.value = '';
+
+      appendMessage('user', text);
+      chatHistory.push({ role: 'user', text });
+
+      const sendBtn = document.getElementById('chatSendBtn');
+      sendBtn.disabled = true;
+      sendBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+      try {
+        let replyText = '';
+        let action = null;
+
+        if (localStorage.getItem(API_KEY_STORAGE)) {
+          const raw = await callGeminiAPI(text);
+          const parsed = parseActionFromText(raw);
+          replyText = parsed.cleanText;
+          action = parsed.action;
+        } else {
+          await new Promise(r => setTimeout(r, 250));
+          const res = runLocalAnalyst(text);
+          replyText = res.text;
+          action = res.action;
+        }
+
+        appendMessage('assistant', replyText, action);
+        chatHistory.push({ role: 'assistant', text: replyText });
+      } catch (err) {
+        appendMessage('assistant', `**Gemini API Error:** ${err.message}\nFalling back to local analytical engine...`);
+        const res = runLocalAnalyst(text);
+        appendMessage('assistant', res.text, res.action);
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i>';
+      }
+    }
+
+    function handleChatSubmit(e) {
+      e.preventDefault();
+      askCopilot();
+    }
+
+    function clearChat() {
+      chatHistory = [];
+      document.getElementById('chatMessages').innerHTML = '';
+      appendMessage('assistant', 'Hello! I am your **RISA AI Growth Copilot** grounded in your live Mumbai Attendee Growth data (**2,090 verified attendees**, **₹2.74L spend**).\n\nTry editing any number in the **Campaigns & Data** tab or clicking a quick prompt above to test live diagnosis, guardrail alerts, and confirm-to-execute actions!');
+    }
+
+    // =========================================================================
+    // 7. NAVIGATION & MODALS
+    // =========================================================================
+    function switchTab(tab) {
+      ['overview', 'campaigns', 'bets', 'tasks'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById('tab-' + t);
+        btn.className = (t === tab ? 'tab-active' : 'tab-inactive') + ' px-3.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1.5';
+      });
+    }
+
+    function openSettingsModal() {
+      document.getElementById('geminiKeyInput').value = localStorage.getItem(API_KEY_STORAGE) || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+    function openAddCampaignModal() { document.getElementById('addCampaignModal').classList.remove('hidden'); }
+    function openAddTaskModal() {
+      document.getElementById('nt-due').value = '2026-12-08';
+      document.getElementById('addTaskModal').classList.remove('hidden');
+    }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function saveApiKey() {
+      const k = document.getElementById('geminiKeyInput').value.trim();
+      if (k) localStorage.setItem(API_KEY_STORAGE, k);
+      closeModal('settingsModal');
+      updateApiBadge();
+      appendSystemNote('Connected to Gemini 2.5 Flash API! Copilot is now using live LLM reasoning.');
+    }
+
+    function clearApiKey() {
+      localStorage.removeItem(API_KEY_STORAGE);
+      closeModal('settingsModal');
+      updateApiBadge();
+      appendSystemNote('Switched to Local Analytical Engine (no API key required).');
+    }
+
+    function updateApiBadge() {
+      const hasKey = !!localStorage.getItem(API_KEY_STORAGE);
+      const btn = document.getElementById('apiStatusBtn');
+      const lbl = document.getElementById('apiStatusLabel');
+      if (hasKey) {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 rounded-lg border border-emerald-200 transition';
+        lbl.textContent = 'AI Mode: Gemini 2.5 Flash Live';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg border border-amber-200 transition';
+        lbl.textContent = 'AI Mode: Local Engine (Add Gemini Key)';
+      }
+    }
+
+    // Boot
+    renderAll();
+    clearChat();
+  </script>
+</body>
+</html>
