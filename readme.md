@@ -5,6 +5,8 @@
 **Live Product Demo:** https://khyatisavage.github.io/RISA_Assignment/  
 **Repository:** https://github.com/KhyatiSavage/RISA_Assignment  
 
+To open the chatbot webpage, download the 'index.html' file. Then open the file in chrome or safari.
+
 ---
 
 ## 1. Research
